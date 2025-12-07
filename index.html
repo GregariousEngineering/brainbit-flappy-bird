@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrainBit Flappy Bird</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #333;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    #app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    canvas {
+      background: #70c5ce;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    }
+
+    #ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding-top: 20px;
+      z-index: 10;
+    }
+
+    .hud {
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      text-align: center;
+      margin-bottom: 10px;
+      pointer-events: auto;
+    }
+
+    button {
+      background: #ff4757;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      margin: 5px;
+    }
+
+    button:disabled {
+      background: #555;
+      cursor: not-allowed;
+    }
+
+    button:hover:not(:disabled) {
+      background: #ff6b81;
+    }
+
+    #debug-panel {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      width: 300px;
+      height: 150px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 10px;
+      padding: 10px;
+      pointer-events: auto;
+    }
+
+    .signal-bar {
+      width: 100%;
+      height: 10px;
+      background: #555;
+      margin-top: 5px;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .signal-fill {
+      height: 100%;
+      background: #2ecc71;
+      width: 0%;
+      transition: width 0.1s;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" width="800" height="600"></canvas>
+    <div id="ui-layer">
+      <div class="hud" id="connection-panel">
+        <h2>BrainBit Flappy</h2>
+        <button id="btn-connect">Connect BrainBit</button>
+        <button id="btn-simulate" style="background: #3498db;">Play with Keyboard</button>
+        <div id="status">Status: Disconnected</div>
+      </div>
+      <div class="hud" id="game-controls" style="display: none;">
+        <div id="score">H: 0 | Max: 0</div>
+        <div id="concentration-display">Focus: 0%</div>
+        <div class="signal-bar">
+          <div id="concentration-bar" class="signal-fill"></div>
+        </div>
+        <div style="margin-top: 10px; display: flex; gap: 10px; justify-content: center;">
+          <button id="btn-toggle-mode" style="font-size: 14px; padding: 5px 10px; background: #9b59b6;">Mode:
+            Focus</button>
+        </div>
+        <p style="font-size: 0.8em; opacity: 0.8; margin-top: 5px;" id="mode-instruction">Focus to Fly!</p>
+      </div>
+    </div>
+
+    <div id="debug-panel">
+      <canvas id="signalChart"></canvas>
+    </div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+
+</html>
