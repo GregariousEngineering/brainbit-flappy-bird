@@ -164,7 +164,13 @@ function startApp() {
     });
 }
 
-function loop() {
+// Main Loop
+let lastTime = 0;
+function loop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const deltaTime = (timestamp - lastTime) / 1000; // in seconds
+    lastTime = timestamp;
+
     requestAnimationFrame(loop);
 
     let concentration = 0;
@@ -174,16 +180,16 @@ function loop() {
         if (currentMode === 'concentration') {
             // Focus Mode: Space = Focus (Increase)
             if (spacePressed) {
-                simulatedConcentration += 0.05;
+                simulatedConcentration += 0.5 * deltaTime; // 0.5 per second
             } else {
-                simulatedConcentration -= 0.05;
+                simulatedConcentration -= 0.5 * deltaTime;
             }
         } else {
             // Calm Mode: Space = Stress (Decrease Calm), No Space = Relax (Increase Calm)
             if (spacePressed) {
-                simulatedConcentration -= 0.05;
+                simulatedConcentration -= 0.5 * deltaTime;
             } else {
-                simulatedConcentration += 0.05;
+                simulatedConcentration += 0.5 * deltaTime;
             }
         }
 
@@ -192,7 +198,6 @@ function loop() {
         if (simulatedConcentration < 0) simulatedConcentration = 0;
 
         concentration = simulatedConcentration;
-        // console.log(`Sim: mode=${simulationMode}, space=${spacePressed}, val=${concentration.toFixed(2)}`);
     } else {
         // Get metric from BrainBit
         if (currentMode === 'concentration') {
@@ -230,8 +235,8 @@ function loop() {
 
     // Update Game (Only if not paused)
     if (!isPaused) {
-        game.update(concentration);
-        game.draw();
+        game.update(deltaTime, concentration);
+        game.draw(); // Wait, game.draw is not expecting args, good.
     }
 }
 

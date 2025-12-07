@@ -1,10 +1,10 @@
+<img src="src/assets/brainbit_flappy_focus.png" alt="BrainBit Flappy Banner" width="75%" />
+
 # 🧠 BrainBit Flappy: The Mind-Controlled Arcade Game
 
 **Stop tapping. Start thinking.**
 
 Welcome to **BrainBit Flappy**, the revolutionary web game where your *mental state* controls the action. Strap on your BrainBit headband and prepare to flap.
-
-![BrainBit Flappy Banner](src/assets/brainbit_flappy_focus.png)
 
 ## 🚀 How to Play
 
@@ -16,6 +16,8 @@ Channel your inner laser-focus. The harder you concentrate, the higher your bird
 *   **High Focus**: Rocket into the sky!
 *   **Distraction**: You drop like a stone.
 *   *Perfect for: Training attention and crushing high scores.*
+
+<img src="src/assets/brainbit_flappy_calm.png" alt="BrainBit Flappy Calm" width="50%" />
 
 ### 🍃 Mode 2: CALM
 **Relax to float.**
@@ -61,7 +63,5 @@ This project powers its magic using:
     *   *...or click "Play with Keyboard" to simulate!*
 
 ---
-
-![BrainBit Flappy Footer](src/assets/brainbit_flappy_calm.png)
 
 *"It's not just a game. It's a gym for your brain."*

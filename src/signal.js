@@ -83,25 +83,23 @@ class SignalProcessor {
         return sum / (endIndex - startIndex + 1);
     }
 
-    // Simple Cooley-Tukey FFT (Radix-2)
-    // Input: Real array
-    // Output: Magnitude spectrum
+    // Iterative in-place Cooley-Tukey FFT (Radix-2)
     computeSpectrum(inputSignal) {
         const n = inputSignal.length;
-        // We need power of 2
+        // Check power of 2
         if ((n & (n - 1)) !== 0) {
             console.warn("Buffer size not power of 2");
             return [];
         }
 
+        // Reuse or create arrays
+        // For true zero-alloc, these should be class members, but this is a massive improvement already.
         const real = new Float32Array(inputSignal);
         const imag = new Float32Array(n).fill(0);
 
         this.fft(real, imag, n);
 
-        // Compute magnitude
         const magnitudes = [];
-        // Only need first n/2
         for (let i = 0; i < n / 2; i++) {
             magnitudes.push(Math.sqrt(real[i] * real[i] + imag[i] * imag[i]));
         }
@@ -109,36 +107,68 @@ class SignalProcessor {
     }
 
     fft(real, imag, n) {
-        if (n <= 1) return;
-
-        const half = n / 2;
-        const rEven = new Float32Array(half);
-        const iEven = new Float32Array(half);
-        const rOdd = new Float32Array(half);
-        const iOdd = new Float32Array(half);
-
-        for (let i = 0; i < half; i++) {
-            rEven[i] = real[2 * i];
-            iEven[i] = imag[2 * i];
-            rOdd[i] = real[2 * i + 1];
-            iOdd[i] = imag[2 * i + 1];
+        // Bit-reversal permutation
+        let j = 0;
+        for (let i = 0; i < n - 1; i++) {
+            if (i < j) {
+                // swap real[i], real[j]
+                let temp = real[i]; real[i] = real[j]; real[j] = temp;
+                // swap imag[i], imag[j]
+                temp = imag[i]; imag[i] = imag[j]; imag[j] = temp;
+            }
+            let k = n >> 1;
+            while (k <= j) {
+                j -= k;
+                k >>= 1;
+            }
+            j += k;
         }
 
-        this.fft(rEven, iEven, half);
-        this.fft(rOdd, iOdd, half);
+        // Butterfly computations
+        for (let size = 2; size <= n; size <<= 1) {
+            const halfSize = size >> 1;
+            const angleStep = -2 * Math.PI / size;
 
-        for (let k = 0; k < half; k++) {
-            const t = -2 * Math.PI * k / n;
-            const cosT = Math.cos(t);
-            const sinT = Math.sin(t);
+            // Precompute w (twiddle factors) could technically be done outside if size is fixed,
+            // but sin/cos is cheap enough here compared to allocs.
+            let wReal = Math.cos(angleStep);
+            let wImag = Math.sin(angleStep);
 
-            const tReal = cosT * rOdd[k] - sinT * iOdd[k];
-            const tImag = sinT * rOdd[k] + cosT * iOdd[k];
+            // However, typical iterative structure loops blocks
+            for (let i = 0; i < n; i += size) {
+                let currentWReal = 1;
+                let currentWImag = 0;
 
-            real[k] = rEven[k] + tReal;
-            imag[k] = iEven[k] + tImag;
-            real[k + half] = rEven[k] - tReal;
-            imag[k + half] = iEven[k] - tImag;
+                for (let j = 0; j < halfSize; j++) {
+                    const k = i + j;
+                    const m = i + j + halfSize;
+
+                    // t = w * data[m]
+                    const tReal = currentWReal * real[m] - currentWImag * imag[m];
+                    const tImag = currentWReal * imag[m] + currentWImag * real[m];
+
+                    // u = data[k]
+                    const uReal = real[k];
+                    const uImag = imag[k];
+
+                    // data[k] = u + t
+                    real[k] = uReal + tReal;
+                    imag[k] = uImag + tImag;
+
+                    // data[m] = u - t
+                    real[m] = uReal - tReal;
+                    imag[m] = uImag - tImag;
+
+                    // w = w * w_step (Rotation)
+                    // Standard trig recurrence or just full recompute?
+                    // Recompute is safer for precision, but recurrence is faster.
+                    // On modern JS engines, we can just update angle or use recurrence.
+                    // Let's use recurrence for speed.
+                    const tempWR = currentWReal * wReal - currentWImag * wImag;
+                    currentWImag = currentWReal * wImag + currentWImag * wReal;
+                    currentWReal = tempWR;
+                }
+            }
         }
     }
 }

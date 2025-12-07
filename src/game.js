@@ -114,40 +114,40 @@ export class GameEngine {
         }
 
         // 1. Apply Gravity
-        this.bird.velocity += this.gravity;
+        // Gravity is in px/s^2.
+        // v = v0 + a * dt
+        this.bird.velocity += this.gravity * deltaTime;
 
         // 2. Apply Lift based on Concentration
         // Logarithmic scale: move up a little with 1%, a lot with 10%
         // Formula: Lift = Multiplier * ln(1 + Concentration * Sensitivity)
         const sensitivity = 100;
 
-        // At 1% (0.01): ln(1 + 1) = 0.693. We want > Gravity (0.005). 
-        // Let's set Multiplier such that 1% gives slightly more than gravity.
-        // If Lift = 0.006 at 1%. M * 0.693 = 0.006 => M ~= 0.009
-        // At 10% (0.1): ln(1 + 10) = 2.39. Lift = 0.009 * 2.39 = 0.021.
-        // Net up = 0.021 - 0.005 = 0.016. (vs 0.001 at 1%, this is 16x stronger pull).
+        // Lift logic tailored for deltaTime
+        // Previous: liftMultiplier = 0.01 per frame (at 60fps).
+        // 0.01 * 60 * 60 = 36 px/s^2 approx.
+        const liftMultiplier = 36;
+        const liftAccel = liftMultiplier * Math.log(1 + concentration * sensitivity);
 
-        const liftMultiplier = 0.01;
-        const lift = liftMultiplier * Math.log(1 + concentration * sensitivity);
-
-        if (lift > 0) {
-            this.bird.velocity -= lift;
+        if (liftAccel > 0) {
+            this.bird.velocity -= liftAccel * deltaTime;
         }
 
         // Terminal velocity limits (drift style)
         // Downward max speed (slow fall)
-        if (this.bird.velocity > 2) this.bird.velocity = 2;
+        // Previous: 2 px/frame => 120 px/s
+        if (this.bird.velocity > 120) this.bird.velocity = 120;
         // Upward max speed
-        if (this.bird.velocity < -2) this.bird.velocity = -2;
+        if (this.bird.velocity < -120) this.bird.velocity = -120;
 
         // 3. Move
-        this.bird.y += this.bird.velocity;
+        // p = p0 + v * dt + 0.5 * a * dt^2 (Euler integration v*dt is usually fine for games)
+        this.bird.y += this.bird.velocity * deltaTime;
 
         // 4. Scoring (Flight Time)
         // If bird is above the ground (allow small margin), add time
-        // 60 FPS assumed
         if (this.bird.y < this.height - this.bird.radius - 1) {
-            this.flightTime += 1 / 60;
+            this.flightTime += deltaTime;
         }
 
         this.onScore(`Flight Time: ${this.flightTime.toFixed(1)}s`);
@@ -207,7 +207,7 @@ export class GameEngine {
         // Bird
         // Animation Logic
         // Update frame based on time (approx 60fps -> 16ms/frame)
-        this.bird.accumulatedTime += 16;
+        this.bird.accumulatedTime += 16; // This is purely visual framerate, keep simple or use dt * 1000
         if (this.bird.accumulatedTime > this.bird.animationSpeed) {
             this.bird.accumulatedTime = 0;
             this.bird.frame = (this.bird.frame + 1) % 3; // 3 frames
@@ -216,8 +216,10 @@ export class GameEngine {
         // Rotation Logic
         // Tilt up if velocity < 0 (rising), down if velocity > 0 (falling)
         // Max tilt approx 45 degrees (0.78 rad)
-        // velocity range roughly -2 to 2
-        let targetRotation = this.bird.velocity * 0.3;
+        // velocity range roughly -120 to 120
+        // 0.3 factor was for range -2 to 2.
+        // 120 * x = 2 * 0.3=0.6. x = 0.6 / 120 = 0.005
+        let targetRotation = this.bird.velocity * 0.005;
 
         // Smooth rotation? Or just set it. Just set for now.
         // Clamp rotation
@@ -284,25 +286,6 @@ export class GameEngine {
             // this.ctx.fillText(`Max Height: ${this.maxHeight}`, this.width / 2, this.height / 2 + 40);
             this.ctx.fillText('Click to Restart', this.width / 2, this.height / 2 + 80);
         }
-    }
-
-    loop() {
-        if (!this.running) return;
-        this.draw();
-
-        // Note: Main loop in main.js calls update(), 
-        // but this loop calls draw() via rAF. 
-        // We actually need to ensure update() is called.
-        // In main.js: loop() calls game.update() AND game.draw().
-        // So we don't need a loop here?
-        // Checking main.js...
-        // Main.js: loop() -> requestAnimationFrame(loop) -> game.update(), game.draw().
-        // So GameEngine.loop() seems redundant or conflicting if called.
-        // The original code had `this.loop()` in start().
-        // Let's remove the internal loop to avoid double draw/update or confusion, 
-        // relying on main.js to drive the loop. 
-        // BUT main.js calls game.start() which called this.loop(). 
-        // Let's just remove the internal rAF loop and let main.js drive it.
     }
 
     setGameOver() {
